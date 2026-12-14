@@ -1,0 +1,3 @@
+- insert:
+    - id: session-delete
+      name: '@bright9025/dsh-session-deleter'

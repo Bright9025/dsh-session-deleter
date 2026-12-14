@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Delete Conversation",
+    "description": "Adds Delete to an archived conversation's row menu and permanently removes only that conversation's local session data."
+  }
+}
