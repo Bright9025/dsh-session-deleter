@@ -224,3 +224,54 @@ test('Host route validates the request and deletes through POST', async () => {
     assert.deepEqual(calls.emitted, [['api-session/removed', B]]);
   });
 });
+
+const CHILD = 'session-ffffffff-6666-4666-8666-666666666666';
+
+test('DSH 0.4 delegates deletion to workspaceRegistry.deleteSession and cleans descendant caches', async () => {
+  await withFixture(async (home) => {
+    const { ctx, calls } = createContext([A, B, D]);
+    fs.writeFileSync(cacheOf(home, CHILD), JSON.stringify({ record: { rows: {} } }), 'utf8');
+    const requested = [];
+    ctx.workspaceRegistry.deleteSession = async (id) => {
+      requested.push(id);
+      fs.rmSync(logOf(home, id), { recursive: true, force: true });
+      return [id, CHILD];
+    };
+
+    const result = await deleteArchivedSession(ctx, A);
+    assert.deepEqual(requested, [A]);
+    assert.deepEqual(result.deletedSessionIds, [A, CHILD]);
+    assert.deepEqual(result.removedCacheIds, [A, CHILD]);
+    assert.equal(exists(cacheOf(home, A)), false);
+    assert.equal(exists(cacheOf(home, CHILD)), false);
+    assert.equal(exists(cacheOf(home, B)), true);
+    assert.equal(exists(logOf(home, B)), true);
+    assert.equal(exists(logOf(home, C)), true);
+    assert.equal(calls.unarchived.length, 0);
+    assert.equal(calls.detached.length, 0);
+    assert.deepEqual(calls.emitted, [['api-session/removed', A], ['api-session/removed', CHILD]]);
+  });
+});
+
+test('DSH 0.4 keeps the log when the official deletion is refused', async () => {
+  await withFixture(async (home) => {
+    const { ctx } = createContext([A, B, D]);
+    for (const [name, code, status] of [
+      ['WorkspaceSessionReleaseTimeoutError', 'release_timeout', 409],
+      ['SessionAlreadyOwnedError', 'busy', 409],
+      ['WorkspaceSessionDeleteUnsupportedError', 'unsupported', 501],
+      ['WorkspaceSessionDeleteOriginError', 'origin', 409],
+      ['WorkspaceUnknownSessionError', 'not_found', 404],
+      ['WorkspaceSessionDeleteFailedError', 'delete_failed', 500],
+    ]) {
+      ctx.workspaceRegistry.deleteSession = async () => {
+        const error = new Error(name);
+        error.name = name;
+        throw error;
+      };
+      await assert.rejects(deleteArchivedSession(ctx, A), (error) => error.code === code && error.status === status);
+      assert.equal(exists(logOf(home, A)), true);
+      assert.equal(exists(cacheOf(home, A)), true);
+    }
+  });
+});

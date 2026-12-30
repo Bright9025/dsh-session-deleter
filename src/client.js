@@ -18,7 +18,10 @@ window.__ModuleLoader__.load({
       'dialog.close': '关闭',
       'error.not_archived': '这个对话已经不在归档列表中，未删除。',
       'error.live': '这个对话仍有进行中的工作，未删除。',
-      'error.busy': '这个对话仍被 DSH 占用，请重启 DSH 后再删除。',
+      'error.busy': '这个对话仍被 DSH 或其他进程占用，请稍后重试。',
+      'error.origin': '子对话只能随创建它的会话一起删除。',
+      'error.unsupported': '当前会话存储后端不支持删除。',
+      'error.release_timeout': '对话仍在释放中，请稍后重试。',
       'error.not_found': '没有找到这个对话的本地文件，可能已经被删除。',
       'error.bad_request': '请求无效，未删除。',
       'error.delete_failed': '删除失败，请查看 DSH 日志后重试。',
@@ -34,7 +37,10 @@ window.__ModuleLoader__.load({
       'dialog.close': 'Close',
       'error.not_archived': 'This conversation is no longer archived, so nothing was deleted.',
       'error.live': 'This conversation still has work in progress, so nothing was deleted.',
-      'error.busy': 'DSH still holds this conversation. Restart DSH and try again.',
+      'error.busy': 'DSH or another process still holds this conversation. Try again shortly.',
+      'error.origin': 'A subagent conversation is deleted only together with the session that created it.',
+      'error.unsupported': 'The current session storage backend does not support deletion.',
+      'error.release_timeout': 'This conversation is still being released. Try again shortly.',
       'error.not_found': 'No local files were found for this conversation.',
       'error.bad_request': 'The request was invalid, so nothing was deleted.',
       'error.delete_failed': 'Deletion failed. Check the DSH log and try again.',
@@ -147,7 +153,10 @@ window.__ModuleLoader__.load({
         }
       };
 
-      const known = new Set(['not_archived', 'live', 'busy', 'not_found', 'bad_request', 'delete_failed']);
+      const known = new Set([
+        'not_archived', 'live', 'busy', 'origin', 'unsupported', 'release_timeout',
+        'not_found', 'bad_request', 'delete_failed',
+      ]);
       const errorKey = errorCode !== null && known.has(errorCode) ? `error.${errorCode}` : 'error.network';
       const title = request.displayTitle || request.sessionId;
 

@@ -13,7 +13,7 @@
 
 ## 开发环境
 
-- DeepSeek Harness（DSH）Desktop 或 Web GUI，要求 DSH `^0.3.0-rc.2`
+- DeepSeek Harness（DSH）Desktop 或 Web GUI，要求 DSH `^0.3.0-rc.2` 或 `^0.4.0-rc.1`（DSH 0.4 走官方 `workspaceRegistry.deleteSession()`）
 - Node.js ≥ 20（仅测试需要）
 - 无需安装依赖、无需构建
 
@@ -42,7 +42,7 @@ npm test
 - Client 是单个浏览器模块，`id` 必须与 `package.json` 的包名一致；不要引入外部 UI 库，也不要 `require` 其他 DSH Client 包。
 - 样式使用 DSH 主题变量（`--dsw-alias-*`、`--dsw-*`），不要写死颜色；弹窗与菜单要同时适配明暗主题。
 - 可见文案通过 Client locale 注册；修改文案时同步补齐 `zh` / `en` 两份字典并保持键一致。
-- Host 的删除逻辑保持可导出、可测试，所有路径必须来自 `DSH_HOME` 或显式传入的临时目录；只允许删除已归档会话对应的日志目录与投影缓存。
+- Host 的删除逻辑保持可导出、可测试；DSH 0.4 必须通过 `ctx.workspaceRegistry.deleteSession()` 删除会话与派生历史，只允许插件额外清理对应投影缓存并广播移除事件；DSH 0.3 的回退路径才允许直接清理日志，且路径必须来自 `DSH_HOME` 或显式传入的临时目录。
 - 不新增运行时依赖；确需新增时先开 Issue 说明理由。
 - 不修改、不归档、不删除任何非目标会话；不直接改写 `workspace.json`，通过 DSH 的 live registry 更新状态。
 - 不在日志、错误消息或提交内容中暴露个人数据与凭据。

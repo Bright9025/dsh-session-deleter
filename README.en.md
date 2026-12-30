@@ -6,7 +6,7 @@
 
 Adds a **Delete conversation** action to the DeepSeek Harness (DSH) Web sidebar: permanently delete only the archived conversation you picked, without touching any other archived conversation.
 
-[![DeepSeek Harness 0.3.0-rc.2](https://img.shields.io/badge/DeepSeek%20Harness-0.3.0--rc.2-4f7cf7)](https://github.com/deepseek-ai/deepseek-harness)
+[![DeepSeek Harness 0.4.0-rc.1](https://img.shields.io/badge/DeepSeek%20Harness-0.4.0--rc.1-4f7cf7)](https://github.com/deepseek-ai/deepseek-harness)
 [![npm](https://img.shields.io/npm/v/@bright9025/dsh-session-deleter?logo=npm&color=cb3837)](https://www.npmjs.com/package/@bright9025/dsh-session-deleter)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22b394.svg)](https://github.com/Bright9025/dsh-session-deleter/blob/main/LICENSE)
 
@@ -14,17 +14,17 @@ Adds a **Delete conversation** action to the DeepSeek Harness (DSH) Web sidebar:
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-%23FE5196?logo=conventionalcommits&logoColor=white)](https://conventionalcommits.org)
 [![DSH plugin: archived sessions only](https://img.shields.io/badge/DSH%20plugin-archived%20sessions%20only-6b7280)](https://github.com/Bright9025/dsh-session-deleter)
 
-> Current version: **v1.0.0** · [GitHub Releases](https://github.com/Bright9025/dsh-session-deleter/releases)
+> Current version: **v1.1.0** · [GitHub Releases](https://github.com/Bright9025/dsh-session-deleter/releases)
 
 </div>
 
 ## ✨ Features
 
 - 🗑️ **Per-conversation delete** – Adds a red **Delete conversation** row with a separator at the bottom of an archived conversation's “…” menu, and acts only on the conversation you opened.
-- 🛡️ **Archived sessions only** – The entry is hidden for non-archived conversations, and the Host re-checks the archive set and Agent state to refuse accidental deletion.
+- 🛡️ **Archived sessions only** – The entry is hidden for non-archived conversations, and the Host re-checks the archive set to refuse accidental deletion.
 - ✅ **Confirmation dialog** – Names the conversation and warns that deletion is permanent and cannot be undone; you can cancel, click the backdrop, or press Escape.
-- 🧹 **Complete local removal** – Removes that session's log directory and projection cache, drops it from the archive set and workspace membership, and tells connected clients to remove the row immediately.
-- 🛑 **Running-work guard** – A session with work in progress is refused. An idle Agent that is still resident in memory is torn down first so its session write handle is closed before files are removed.
+- 🧹 **Complete removal** – On DSH 0.4 the plugin deletes the session and its descendant histories through the official `workspaceRegistry.deleteSession()`, removes archive/workspace registry entries, clears matching projection caches, and tells connected clients to remove the row immediately.
+- 🛑 **Official stop and release** – On DSH 0.4, live Agents and session write handles are stopped and released before deletion; DSH 0.3 keeps the legacy idle-Agent cleanup fallback.
 - 📦 **Zero dependencies** – Both Host and Client are plain JavaScript with no build step, no third-party runtime dependencies, and no external network requests.
 
 ## 📁 Project structure
@@ -55,7 +55,7 @@ dsh-session-deleter/
 ### Requirements
 
 - DeepSeek Harness (DSH) Desktop or Web GUI, with a Web interface in the current profile
-- Requires DSH `^0.3.0-rc.2` (verified on `0.3.0-rc.2`)
+- Requires DSH `^0.3.0-rc.2` or `^0.4.0-rc.1` (verified on `0.4.0-rc.1` and `0.3.0-rc.2`; 0.4 uses the official session deletion API)
 - No extra services or API keys
 - Node.js ≥ 20 is needed only for development and tests
 
@@ -118,18 +118,18 @@ No configuration is required. No API key is needed and no external network is co
 
 - **UI entry**: the Client contributes a native `session` context-menu action through DSH's `ctx.contextMenus.register()` (`order: 700`, `afterContent: true`, `danger: true`). It resolves only when `archivedSessionIds` contains that session; the confirmation dialog is registered in `shell.overlay`.
 - **Host route**: `POST /api/session.deleteArchived` lives inside DSH Connection's authenticated `/api` fence, accepts only authenticated owner requests, and requires the custom `x-dsh-session-delete: delete-archived-session` header.
-- **Checks before deleting**: the session must still be archived, and its Agent must be idle. An idle resident Agent is torn down with `scope.dispose()` to close its session write handle; a session that is really running is refused.
-- **Deletion scope**: only that id's `sessions/<project>/<sessionId>/` log directory and `storages/session_projcache/sessions/<sessionId>.json` projection cache are removed. The live `workspaceRegistry` unarchives it, removes it from every workspace's membership, and the Host emits `api-session/removed` so the client updates.
-- **No direct registry-file edits**: archive and workspace state are updated through DSH's own services, avoiding write races with the running Host over `workspace.json`.
+- **Checks before deleting**: the session must still be archived. On DSH 0.4 the Host calls `ctx.workspaceRegistry.deleteSession(sessionId)`; the official implementation dispatches `workspace/session-stop` to stop and release live Agents and session handles, deletes the root and its subagent / side / rewind descendant histories, updates archive/workspace membership, and broadcasts `workspace/session-deleted`.
+- **Cache and client sync**: the official deletion returns every deleted id (root first). This plugin removes the matching `storages/session_projcache/sessions/<id>.json` projection-cache files and emits `api-session/removed` for each id so connected clients drop the row.
+- **DSH 0.3 fallback**: older hosts have no `deleteSession()` and keep the original archive check, idle-Agent `scope.dispose()`, and direct log/cache/registry cleanup. On DSH 0.4 the plugin no longer edits log files or `workspace.json` directly.
 
 ## ⚠️ Limitations
 
 - **Permanent**: no recycle bin and no undo. Confirm the title in the dialog before clicking Delete.
 - **Archived sessions only**: non-archived sessions get no delete entry and are never touched by this plugin.
 - **Attachments are kept**: DSH attachments are content-addressed and shared across sessions, so this plugin does not delete them. Unreferenced attachment objects may remain on disk.
-- **No cascading**: separate subagent child-session logs and scheduled tasks referencing this session are not deleted with it and may become invisible orphans.
-- **Refused while held**: if DSH still holds the session and cannot release it at runtime, the dialog asks you to restart DSH and try again; no files are deleted in that case.
-- **Version-bound**: releasing an idle Agent uses DSH's `agent.scope.dispose()` runtime path and has been verified on DSH `0.3.0-rc.2`. After upgrading DSH, update this plugin or open an issue if something fails.
+- **Descendants follow the root**: DSH 0.4's official API also deletes subagent / side / rewind descendant histories; attachments stay content-addressed and shared, so they are not garbage-collected. The DSH 0.3 fallback deletes only the root session itself.
+- **Refused on release timeout or held write lock**: DSH 0.4 first tries to stop and release live holders. If release times out, the storage backend does not support deletion, or another process holds the write lock, the deletion is refused without changing data and the dialog asks you to try again later.
+- **Version-bound**: DSH 0.4 relies on the official `workspaceRegistry.deleteSession()`; the DSH 0.3 fallback relies on `agent.scope.dispose()`. Verified on `0.4.0-rc.1` and `0.3.0-rc.2`; after upgrading DSH, update this plugin or open an issue if something fails.
 - **Workspace files stay**: the workspace directory, exported files, and your own content are out of scope.
 
 ## 🧪 Development and testing
@@ -140,9 +140,10 @@ npm test
 
 Tests use Node's built-in `node:test` and always run against a temporary `DSH_HOME`; they never read or modify real DSH sessions. Coverage includes:
 
-- deleting only the chosen archived session's log and projection cache while other archived and non-archived sessions stay intact;
-- refusing non-archived sessions, running Agents, un-releasable busy states, and missing files;
-- tearing down an idle resident Agent before removing files;
+- DSH 0.4 delegates log and descendant deletion to `workspaceRegistry.deleteSession()` and only removes matching projection caches and broadcasts client removal;
+- the DSH 0.3 fallback deletes only the chosen archived session's log and projection cache while other archived and non-archived sessions stay intact;
+- refusing non-archived sessions, release timeouts, held write locks, unsupported storage backends, and missing files;
+- tearing down an idle resident Agent before removing files in the legacy fallback;
 - validating the Host route header and its JSON success/error responses;
 - checking that `package.json`, `cordis.patch.yml`, the Client module id, the version line, and the publish file whitelist agree;
 - checking that the Client uses the native `ctx.contextMenus` action instead of the legacy menu slot.

@@ -1,11 +1,12 @@
 /**
  * Host half of the session-delete bundle.
  *
- * Registers one authenticated POST route under Connection's `/api` fence. The
- * route deletes exactly one archived Session's local log directory and
- * projection-cache file, clears its archive/workspace registry entries, and
- * announces `api-session/removed` so connected Clients drop the row without a
- * reload. It never deletes attachments or any other Session.
+ * Registers one authenticated POST route under Connection's `/api` fence.
+ * DSH 0.4+ deletes through `workspaceRegistry.deleteSession()`, which stops
+ * and releases live holders, removes the root and its descendant histories,
+ * and updates the archive/workspace registry. This plugin then clears the
+ * matching projection-cache files and announces `api-session/removed` for
+ * each deleted id. DSH 0.3 keeps the original direct-cleanup fallback.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -71,7 +72,7 @@ async function handleRequest(ctx, request) {
  * Exported so the deletion core can be exercised without the HTTP carrier.
  * @param ctx - Host context with `workspaceRegistry`, optional `agents`, and `emit`.
  * @param sessionId - exact archived Session identity.
- * @returns removed file count and bytes.
+ * @returns deleted ids and cache cleanup for DSH 0.4+, or removed file count and bytes on DSH 0.3.
  * @throws {DeleteError} when the Session is not archived, is live, or has no files.
  */
 export async function deleteArchivedSession(ctx, sessionId) {
@@ -79,6 +80,11 @@ export async function deleteArchivedSession(ctx, sessionId) {
     throw new DeleteError(409, 'not_archived', '该对话不在归档列表中，未删除。');
   }
 
+  if (typeof ctx.workspaceRegistry.deleteSession === 'function') {
+    return deleteWithRegistry(ctx, sessionId);
+  }
+
+  // DSH 0.3 fallback: the registry had no deletion API yet.
   const agents = ctx.get?.('agents');
   const agent = agents?.get(sessionId);
   if (agent !== undefined) {
@@ -141,6 +147,85 @@ export async function deleteArchivedSession(ctx, sessionId) {
   ctx.emit('api-session/removed', sessionId);
 
   return { sessionId, files: removed.length, bytes };
+}
+
+/**
+ * Delete through DSH 0.4's registry API, then clean projection caches.
+ * @param ctx - Host context with `workspaceRegistry` and `emit`.
+ * @param sessionId - archived root Session identity.
+ * @returns deleted Session ids (root first) and removed cache ids.
+ */
+async function deleteWithRegistry(ctx, sessionId) {
+  let deletedSessionIds;
+  try {
+    deletedSessionIds = await ctx.workspaceRegistry.deleteSession(sessionId);
+  } catch (error) {
+    throw registryDeleteError(error);
+  }
+  if (!Array.isArray(deletedSessionIds) || !deletedSessionIds.includes(sessionId)) {
+    throw new DeleteError(500, 'delete_failed', '删除结果不完整，请查看 DSH 日志后重试。');
+  }
+
+  const removedCacheIds = removeProjectionCaches(deletedSessionIds);
+  if (removedCacheIds.failed.length > 0) {
+    ctx.logger?.warn?.(`session-delete: projection cache cleanup failed: ${removedCacheIds.failed.join('; ')}`);
+  }
+  for (const id of deletedSessionIds) ctx.emit('api-session/removed', id);
+
+  return {
+    sessionId,
+    deletedSessionIds: [...deletedSessionIds],
+    removedCacheIds: removedCacheIds.removed,
+  };
+}
+
+/**
+ * Map DSH 0.4 registry deletion failures to stable HTTP/JSON error codes.
+ * @param error - thrown registry error.
+ * @returns browser-safe deletion error.
+ */
+function registryDeleteError(error) {
+  const byName = {
+    WorkspaceUnknownSessionError: [404, 'not_found', '没有找到该对话，可能已被删除。'],
+    WorkspaceSessionDeleteOriginError: [409, 'origin', '子对话只能随创建它的会话一起删除。'],
+    WorkspaceSessionDeleteUnsupportedError: [501, 'unsupported', '当前会话存储后端不支持删除。'],
+    WorkspaceSessionReleaseTimeoutError: [409, 'release_timeout', '对话仍在释放中，请稍后重试。'],
+    SessionAlreadyOwnedError: [409, 'busy', '对话仍被 DSH 或其他进程占用，请稍后重试。'],
+    WorkspaceSessionDeleteFailedError: [500, 'delete_failed', '删除失败，请查看 DSH 日志后重试。'],
+  };
+  const mapped = byName[error?.name];
+  if (mapped !== undefined) return new DeleteError(...mapped);
+  const status = Number.isSafeInteger(error?.status) ? error.status : 500;
+  const code = typeof error?.code === 'string' ? error.code : 'delete_failed';
+  return new DeleteError(status, code, String(error?.message ?? error));
+}
+
+/**
+ * Remove projection-cache files for the deleted ids. Failure is logged by the
+ * caller and never turns an already-committed deletion into a false failure.
+ * @param ids - session ids returned by the registry deletion.
+ * @returns removed cache ids and failure descriptions.
+ */
+function removeProjectionCaches(ids) {
+  const home = resolveHome();
+  const removed = [];
+  const failed = [];
+  for (const id of ids) {
+    if (typeof id !== 'string' || !SESSION_ID.test(id)) {
+      failed.push(`${String(id)}: invalid session id`);
+      continue;
+    }
+    const cachePath = path.join(home, 'storages', 'session_projcache', 'sessions', `${id}.json`);
+    try {
+      if (fs.existsSync(cachePath)) {
+        fs.rmSync(cachePath, { force: false });
+        removed.push(id);
+      }
+    } catch (error) {
+      failed.push(`${id}: ${String(error?.message ?? error)}`);
+    }
+  }
+  return { removed, failed };
 }
 
 class DeleteError extends Error {

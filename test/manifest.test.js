@@ -37,7 +37,7 @@ test('publish manifest is complete and points at the public repository', () => {
   assert.equal(pkg.homepage, 'https://github.com/Bright9025/dsh-session-deleter#readme');
   assert.equal(pkg.bugs.url, 'https://github.com/Bright9025/dsh-session-deleter/issues');
   assert.equal(pkg.engines.node, '>=20');
-  assert.equal(pkg.engines.dsh, '^0.3.0-rc.2');
+  assert.equal(pkg.engines.dsh, '^0.3.0-rc.2 || ^0.4.0-rc.1');
   assert.equal(pkg.dependencies, undefined);
   assert.equal(pkg.scripts.test, 'node --test');
   assert.match(read('LICENSE'), /MIT License/);
