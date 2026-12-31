@@ -13,7 +13,7 @@
 
 ## 开发环境
 
-- DeepSeek Harness（DSH）Desktop 或 Web GUI，要求 DSH `^0.3.0-rc.2` 或 `^0.4.0-rc.1`（DSH 0.4 走官方 `workspaceRegistry.deleteSession()`）
+- DeepSeek Harness（DSH）Desktop 或 Web GUI，要求 DSH `^0.3.0-rc.2` 或 `^0.4.0-rc.1`（已在 `0.4.0-rc.2` 验证；DSH 0.4 走官方 `workspaceRegistry.deleteSession()`）
 - Node.js ≥ 20（仅测试需要）
 - 无需安装依赖、无需构建
 

@@ -6,7 +6,7 @@
 
 为 **DeepSeek Harness（DSH）** 的 Web 侧边栏增加「删除对话」：只永久删除你选中的那条已归档会话，其他归档对话不受影响。
 
-[![DeepSeek Harness 0.4.0-rc.1](https://img.shields.io/badge/DeepSeek%20Harness-0.4.0--rc.1-4f7cf7)](https://github.com/deepseek-ai/deepseek-harness)
+[![DeepSeek Harness 0.4.0-rc.2](https://img.shields.io/badge/DeepSeek%20Harness-0.4.0--rc.2-4f7cf7)](https://github.com/deepseek-ai/deepseek-harness)
 [![npm](https://img.shields.io/npm/v/@bright9025/dsh-session-deleter?logo=npm&color=cb3837)](https://www.npmjs.com/package/@bright9025/dsh-session-deleter)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22b394.svg)](https://github.com/Bright9025/dsh-session-deleter/blob/main/LICENSE)
 
@@ -14,7 +14,7 @@
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-%23FE5196?logo=conventionalcommits&logoColor=white)](https://conventionalcommits.org)
 [![DSH plugin: archived sessions only](https://img.shields.io/badge/DSH%20plugin-archived%20sessions%20only-6b7280)](https://github.com/Bright9025/dsh-session-deleter)
 
-> 当前版本：**v1.0.1** · [GitHub Releases](https://github.com/Bright9025/dsh-session-deleter/releases)
+> 当前版本：**v1.0.2** · [GitHub Releases](https://github.com/Bright9025/dsh-session-deleter/releases)
 
 </div>
 
@@ -55,7 +55,7 @@ dsh-session-deleter/
 ### 环境要求
 
 - DeepSeek Harness（DSH）Desktop 或 Web GUI，且当前 profile 具备 Web 界面
-- 要求 DSH `^0.3.0-rc.2` 或 `^0.4.0-rc.1`（已在 `0.4.0-rc.1` 与 `0.3.0-rc.2` 验证；0.4 使用官方会话删除接口）
+- 要求 DSH `^0.3.0-rc.2` 或 `^0.4.0-rc.1`（已在 `0.4.0-rc.2` 与 `0.3.0-rc.2` 验证；0.4 使用官方会话删除接口）
 - 无需额外服务或 API Key
 - 仅开发/测试需要 Node.js ≥ 20
 
@@ -129,7 +129,7 @@ git clone https://github.com/Bright9025/dsh-session-deleter.git
 - **附件不回收**：DSH 附件对象按内容寻址、跨会话共享，本插件不会删除它们，因此磁盘上可能仍留有未被引用的附件对象。
 - **派生历史随根删除**：DSH 0.4 官方接口会一并删除 subagent / side / rewind 等派生会话历史；附件对象仍按内容寻址共享，不回收。旧版 DSH 0.3 的回退路径只删根会话本身。
 - **释放超时或写锁被占用时拒绝**：DSH 0.4 会先尝试停止并释放活着的持有者；若释放超时、会话存储后端不支持删除或写锁被其他进程占用，则拒绝本次删除、不改变数据，并提示稍后重试。
-- **版本绑定**：DSH 0.4 依赖官方 `workspaceRegistry.deleteSession()`；DSH 0.3 回退依赖 `agent.scope.dispose()`。已在 `0.4.0-rc.1` 与 `0.3.0-rc.2` 验证；更新 DSH 后如遇异常请先升级本插件或提 Issue。
+- **版本绑定**：DSH 0.4 依赖官方 `workspaceRegistry.deleteSession()`；DSH 0.3 回退依赖 `agent.scope.dispose()`。已在 `0.4.0-rc.2` 与 `0.3.0-rc.2` 验证；更新 DSH 后如遇异常请先升级本插件或提 Issue。
 - **不删除业务文件**：工作区目录、导出文件、你自己的工作内容都不在删除范围内。
 
 ## 🧪 开发与自测

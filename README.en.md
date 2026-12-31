@@ -6,7 +6,7 @@
 
 Adds a **Delete conversation** action to the DeepSeek Harness (DSH) Web sidebar: permanently delete only the archived conversation you picked, without touching any other archived conversation.
 
-[![DeepSeek Harness 0.4.0-rc.1](https://img.shields.io/badge/DeepSeek%20Harness-0.4.0--rc.1-4f7cf7)](https://github.com/deepseek-ai/deepseek-harness)
+[![DeepSeek Harness 0.4.0-rc.2](https://img.shields.io/badge/DeepSeek%20Harness-0.4.0--rc.2-4f7cf7)](https://github.com/deepseek-ai/deepseek-harness)
 [![npm](https://img.shields.io/npm/v/@bright9025/dsh-session-deleter?logo=npm&color=cb3837)](https://www.npmjs.com/package/@bright9025/dsh-session-deleter)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22b394.svg)](https://github.com/Bright9025/dsh-session-deleter/blob/main/LICENSE)
 
@@ -14,7 +14,7 @@ Adds a **Delete conversation** action to the DeepSeek Harness (DSH) Web sidebar:
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-%23FE5196?logo=conventionalcommits&logoColor=white)](https://conventionalcommits.org)
 [![DSH plugin: archived sessions only](https://img.shields.io/badge/DSH%20plugin-archived%20sessions%20only-6b7280)](https://github.com/Bright9025/dsh-session-deleter)
 
-> Current version: **v1.0.1** · [GitHub Releases](https://github.com/Bright9025/dsh-session-deleter/releases)
+> Current version: **v1.0.2** · [GitHub Releases](https://github.com/Bright9025/dsh-session-deleter/releases)
 
 </div>
 
@@ -55,7 +55,7 @@ dsh-session-deleter/
 ### Requirements
 
 - DeepSeek Harness (DSH) Desktop or Web GUI, with a Web interface in the current profile
-- Requires DSH `^0.3.0-rc.2` or `^0.4.0-rc.1` (verified on `0.4.0-rc.1` and `0.3.0-rc.2`; 0.4 uses the official session deletion API)
+- Requires DSH `^0.3.0-rc.2` or `^0.4.0-rc.1` (verified on `0.4.0-rc.2` and `0.3.0-rc.2`; 0.4 uses the official session deletion API)
 - No extra services or API keys
 - Node.js ≥ 20 is needed only for development and tests
 
@@ -129,7 +129,7 @@ No configuration is required. No API key is needed and no external network is co
 - **Attachments are kept**: DSH attachments are content-addressed and shared across sessions, so this plugin does not delete them. Unreferenced attachment objects may remain on disk.
 - **Descendants follow the root**: DSH 0.4's official API also deletes subagent / side / rewind descendant histories; attachments stay content-addressed and shared, so they are not garbage-collected. The DSH 0.3 fallback deletes only the root session itself.
 - **Refused on release timeout or held write lock**: DSH 0.4 first tries to stop and release live holders. If release times out, the storage backend does not support deletion, or another process holds the write lock, the deletion is refused without changing data and the dialog asks you to try again later.
-- **Version-bound**: DSH 0.4 relies on the official `workspaceRegistry.deleteSession()`; the DSH 0.3 fallback relies on `agent.scope.dispose()`. Verified on `0.4.0-rc.1` and `0.3.0-rc.2`; after upgrading DSH, update this plugin or open an issue if something fails.
+- **Version-bound**: DSH 0.4 relies on the official `workspaceRegistry.deleteSession()`; the DSH 0.3 fallback relies on `agent.scope.dispose()`. Verified on `0.4.0-rc.2` and `0.3.0-rc.2`; after upgrading DSH, update this plugin or open an issue if something fails.
 - **Workspace files stay**: the workspace directory, exported files, and your own content are out of scope.
 
 ## 🧪 Development and testing
