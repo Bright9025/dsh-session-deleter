@@ -14,9 +14,11 @@ Adds a **Delete conversation** action to the DeepSeek Harness (DSH) Web sidebar:
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-%23FE5196?logo=conventionalcommits&logoColor=white)](https://conventionalcommits.org)
 [![DSH plugin: archived sessions only](https://img.shields.io/badge/DSH%20plugin-archived%20sessions%20only-6b7280)](https://github.com/Bright9025/dsh-session-deleter)
 
-> Current version: **v1.0.2** · [GitHub Releases](https://github.com/Bright9025/dsh-session-deleter/releases)
+> Current version: **v1.0.3** · [GitHub Releases](https://github.com/Bright9025/dsh-session-deleter/releases)
 
 </div>
+
+> ⚠️ **DSH `0.4.1-alpha.2` and later no longer need this plugin.** The official app now includes the **Delete conversation** feature — use the built-in action and uninstall or disable this plugin to avoid duplicate menu entries.
 
 ## ✨ Features
 

@@ -1,6 +1,6 @@
 {
   "name": "@bright9025/dsh-session-deleter",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "A DeepSeek Harness plugin that adds a per-conversation Delete action to archived sessions in the Web sidebar.",
   "author": "Bright9025",
   "license": "MIT",

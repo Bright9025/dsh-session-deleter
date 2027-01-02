@@ -83,6 +83,7 @@ test('both READMEs carry the package version and matching section outline', () =
     assert.ok(text.includes('https://github.com/Bright9025/dsh-session-deleter/blob/main/LICENSE'), 'absolute license link');
     assert.ok(text.includes('https://github.com/Bright9025/dsh-session-deleter/blob/main/CONTRIBUTING.md'), 'absolute contributing link');
     assert.ok(text.includes('0.4.0-rc.2'), 'README records the verified DSH 0.4.0-rc.2 release');
+    assert.ok(text.includes('0.4.1-alpha.2'), 'README warns that DSH 0.4.1-alpha.2+ includes the official feature');
   }
   const headings = (text) => [...text.matchAll(/^## (\S+)/gm)].map((match) => match[1]);
   assert.deepEqual(headings(zh), headings(en));
